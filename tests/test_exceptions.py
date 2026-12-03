@@ -1,66 +1,79 @@
+
 import unittest
-from unittest.mock import patch
+
+from models.developer import Developer
+from models.manager import Manager
+from services.workspace import Workspace
 
 from exceptions import (
-    DevPulseError,
     DuplicateIDError,
     RecordNotFoundError,
-    InvalidOperationError,
 )
-from utils.decorators import handle_exceptions
 
 
-class TestCustomExceptions(unittest.TestCase):
+class TestWorkspaceExceptions(unittest.TestCase):
 
-    def test_duplicate_id_error(self):
-        with self.assertRaises(DuplicateIDError):
-            raise DuplicateIDError("Developer already exists.")
+    def setUp(self):
+        self.workspace = Workspace()
 
-    def test_record_not_found_error(self):
-        with self.assertRaises(RecordNotFoundError):
-            raise RecordNotFoundError("Developer not found.")
-
-    def test_invalid_operation_error(self):
-        with self.assertRaises(InvalidOperationError):
-            raise InvalidOperationError("Operation not allowed.")
-
-    def test_custom_exceptions_inherit_from_base(self):
-        self.assertTrue(issubclass(DuplicateIDError, DevPulseError))
-        self.assertTrue(issubclass(RecordNotFoundError, DevPulseError))
-        self.assertTrue(issubclass(InvalidOperationError, DevPulseError))
-
-
-class TestExceptionDecorator(unittest.TestCase):
-
-    def test_decorator_handles_devpulse_exception(self):
-
-        @handle_exceptions
-        def sample_function():
-            raise DuplicateIDError("Duplicate developer ID.")
-
-        with patch("builtins.print") as mock_print:
-            result = sample_function()
-
-        self.assertIsNone(result)
-        mock_print.assert_called_once_with(
-            "DevPulse Error: Duplicate developer ID."
+        self.developer = Developer(
+            "DEV001",
+            "Ali Ahmed",
+            "ali@example.com"
         )
 
-    def test_decorator_returns_function_result(self):
+        self.workspace.register_developer(self.developer)
 
-        @handle_exceptions
-        def sample_function():
-            return "Success"
+    def test_duplicate_developer_registration(self):
+        with self.assertRaises(DuplicateIDError):
+            self.workspace.register_developer(self.developer)
 
-        self.assertEqual(sample_function(), "Success")
+    def test_duplicate_manager_registration(self):
+        self.workspace.create_manager(
+            "MGR001",
+            "Sara Ahmed",
+            "sara@example.com"
+        )
 
-    def test_decorator_preserves_function_name(self):
+        with self.assertRaises(DuplicateIDError):
+            self.workspace.create_manager(
+                "MGR001",
+                "Sara Ahmed",
+                "sara@example.com"
+            )
 
-        @handle_exceptions
-        def sample_function():
-            return True
+    def test_duplicate_team_creation(self):
+        self.workspace.create_team("TEAM001", "Backend")
 
-        self.assertEqual(sample_function.__name__, "sample_function")
+        with self.assertRaises(DuplicateIDError):
+            self.workspace.create_team("TEAM001", "Frontend")
+
+    def test_missing_team_when_adding_member(self):
+        with self.assertRaises(RecordNotFoundError):
+            self.workspace.add_team_member("TEAM999", "DEV001")
+
+    def test_missing_developer_when_adding_member(self):
+        self.workspace.create_team("TEAM001", "Backend")
+
+        with self.assertRaises(RecordNotFoundError):
+            self.workspace.add_team_member("TEAM001", "DEV999")
+
+    def test_missing_team_when_creating_project(self):
+        with self.assertRaises(RecordNotFoundError):
+            self.workspace.create_project(
+                "PROJ001",
+                "DevPulse",
+                "Management application",
+                "TEAM999"
+            )
+
+    def test_missing_task_when_assigning(self):
+        with self.assertRaises(RecordNotFoundError):
+            self.workspace.assign_task("TASK999", "DEV001")
+
+    def test_missing_project_progress(self):
+        with self.assertRaises(RecordNotFoundError):
+            self.workspace.get_project_progress("PROJ999")
 
 
 if __name__ == "__main__":
