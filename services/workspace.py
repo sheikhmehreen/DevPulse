@@ -1,8 +1,14 @@
+
 from models.developer import Developer
 from models.manager import Manager
 from models.team import Team
 from models.project import Project
 from models.task import Task
+
+from exceptions import (
+    DuplicateIDError,
+    RecordNotFoundError,
+)
 
 
 class Workspace:
@@ -23,7 +29,9 @@ class Workspace:
         developer_id = developer.developer_id
 
         if developer_id in self.developers:
-            raise ValueError("Developer ID already exists.")
+            raise DuplicateIDError(
+                f"Developer ID '{developer_id}' already exists."
+            )
 
         self.developers[developer_id] = developer
         return developer
@@ -56,14 +64,16 @@ class Workspace:
 
     def create_team(self, team_id, name, manager=None):
         if team_id in self.teams:
-            raise ValueError("Team ID already exists.")
+            raise DuplicateIDError(
+                f"Team ID '{team_id}' already exists."
+            )
 
         if manager is not None:
             if not isinstance(manager, Manager):
                 raise TypeError("Team manager must be a Manager.")
 
             if manager.developer_id not in self.developers:
-                raise ValueError("Manager is not registered.")
+                raise RecordNotFoundError("Manager is not registered.")
 
         team = Team(team_id, name, manager)
         self.teams[team.team_id] = team
@@ -75,10 +85,14 @@ class Workspace:
         developer = self.developers.get(developer_id)
 
         if team is None:
-            raise ValueError("Team not found.")
+            raise RecordNotFoundError(
+                f"Team '{team_id}' not found."
+            )
 
         if developer is None:
-            raise ValueError("Developer not found.")
+            raise RecordNotFoundError(
+                f"Developer '{developer_id}' not found."
+            )
 
         return team.add_member(developer)
 
@@ -86,7 +100,9 @@ class Workspace:
         team = self.teams.get(team_id)
 
         if team is None:
-            raise ValueError("Team not found.")
+            raise RecordNotFoundError(
+                f"Team '{team_id}' not found."
+            )
 
         return team.remove_member(developer_id)
 
@@ -101,12 +117,16 @@ class Workspace:
         status="planned"
     ):
         if project_id in self.projects:
-            raise ValueError("Project ID already exists.")
+            raise DuplicateIDError(
+                f"Project ID '{project_id}' already exists."
+            )
 
         team = self.teams.get(team_id)
 
         if team is None:
-            raise ValueError("Team not found.")
+            raise RecordNotFoundError(
+                f"Team '{team_id}' not found."
+            )
 
         project = Project(
             project_id,
@@ -149,7 +169,19 @@ class Workspace:
         project_id=None
     ):
         if task_id in self.tasks:
-            raise ValueError("Task ID already exists.")
+            raise DuplicateIDError(
+                f"Task ID '{task_id}' already exists."
+            )
+
+        project = None
+
+        if project_id is not None:
+            project = self.projects.get(project_id)
+
+            if project is None:
+                raise RecordNotFoundError(
+                    f"Project '{project_id}' not found."
+                )
 
         task = Task(
             task_id,
@@ -159,12 +191,7 @@ class Workspace:
             due_date=due_date
         )
 
-        if project_id is not None:
-            project = self.projects.get(project_id)
-
-            if project is None:
-                raise ValueError("Project not found.")
-
+        if project is not None:
             project.add_task(task)
 
         self.tasks[task.task_id] = task
@@ -175,16 +202,22 @@ class Workspace:
         developer = self.developers.get(developer_id)
 
         if task is None:
-            raise ValueError("Task not found.")
+            raise RecordNotFoundError(
+                f"Task '{task_id}' not found."
+            )
 
         if developer is None:
-            raise ValueError("Developer not found.")
+            raise RecordNotFoundError(
+                f"Developer '{developer_id}' not found."
+            )
 
         if manager_id is not None:
             manager = self.developers.get(manager_id)
 
             if not isinstance(manager, Manager):
-                raise ValueError("Manager not found.")
+                raise RecordNotFoundError(
+                    f"Manager '{manager_id}' not found."
+                )
 
             manager.assign_task(task, developer)
         else:
@@ -196,7 +229,9 @@ class Workspace:
         task = self.tasks.get(task_id)
 
         if task is None:
-            raise ValueError("Task not found.")
+            raise RecordNotFoundError(
+                f"Task '{task_id}' not found."
+            )
 
         return task.update_status(new_status)
 
@@ -209,7 +244,9 @@ class Workspace:
         project = self.projects.get(project_id)
 
         if project is None:
-            raise ValueError("Project not found.")
+            raise RecordNotFoundError(
+                f"Project '{project_id}' not found."
+            )
 
         return {
             "project_id": project.project_id,
