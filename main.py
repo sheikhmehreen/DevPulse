@@ -15,6 +15,20 @@ def get_input(prompt):
     return input(prompt).strip()
 
 
+def get_optional_date(prompt):
+    """Get an optional date and retry when the format is invalid."""
+    while True:
+        value = get_input(prompt)
+
+        if not value:
+            return None
+
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            print("Invalid date. Use YYYY-MM-DD format.")
+
+
 def display_menu():
     print("\n" + "=" * 40)
     print("             DEVPULSE")
@@ -132,11 +146,9 @@ def create_task():
     priority = get_input("Priority (low/medium/high): ")
     project_id = get_input("Project ID: ")
 
-    due_date_input = get_input("Due date (YYYY-MM-DD, optional): ")
-    due_date = None
-
-    if due_date_input:
-        due_date = date.fromisoformat(due_date_input)
+    due_date = get_optional_date(
+        "Due date (YYYY-MM-DD, optional): "
+    )
 
     task = workspace.create_task(
         task_id,
